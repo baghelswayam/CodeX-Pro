@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import "./App.css";
 import Editor from "@monaco-editor/react";
 
-const API = "http://localhost:5000";
+const API = "https://codex-pro-backend.onrender.com";
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem("codex_token") || "");
@@ -500,7 +500,9 @@ const createFile = async () => {
     return;
   }
 
-  if (!fileName.trim()) {
+  const trimmedName = fileName.trim();
+
+  if (!trimmedName) {
     alert("Please enter a file name.");
     return;
   }
@@ -515,7 +517,7 @@ const createFile = async () => {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          file_name: fileName,
+          file_name: trimmedName,
           file_content: "",
           folder_id: selectedFolderId ?? null,
         }),
@@ -527,17 +529,37 @@ const createFile = async () => {
     if (!response.ok) {
       throw new Error(data.message || "File creation failed");
     }
-await fetchFiles(selectedProjectId, selectedFolderId);
 
-    setSelectedFile(data.file);
-    
+    const newFile = data.file;
+
+    if (!newFile?.id) {
+      throw new Error("Server did not return the created file.");
+    }
+
+    await fetchFiles(selectedProjectId, selectedFolderId);
+
+    // Update editor tabs
+    setOpenFiles((prev) => [
+      ...prev.filter(
+        (file) => String(file.id) !== String(newFile.id)
+      ),
+      newFile,
+    ]);
+
+    // Open newly created file
+    setSelectedFile(newFile);
+    setActiveFileId(String(newFile.id));
+    setFileName(newFile.file_name);
+    setCode(newFile.file_content || "");
+
+    // Clear previous unsaved state
     setDirtyFiles((prev) => {
-  const updated = { ...prev };
-  delete updated[String(data.file.id)];
-  return updated;
-});
+      const updated = { ...prev };
+      delete updated[String(newFile.id)];
+      return updated;
+    });
+
     setFileName("");
-    setCode(data.file.file_content || "");
 
     alert("File created successfully!");
   } catch (error) {
