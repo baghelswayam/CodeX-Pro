@@ -27,6 +27,7 @@ int main() {
 }`);
 
   const [output, setOutput] = useState("Your output will appear here...");
+  const [stdin, setStdin] = useState("");
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState([]);
 const [historyLoading, setHistoryLoading] = useState(false);
@@ -824,10 +825,11 @@ const deleteFile = async (fileId) => {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          project_id: Number(selectedProjectId),
-          language,
-          code,
-        }),
+    project_id: Number(selectedProjectId),
+    language,
+    code,
+    stdin
+}),
       });
 
       const data = await response.json();
@@ -1274,7 +1276,32 @@ int main() {
 />
 
               </div>
+<div style={{
+    padding: "15px",
+    background: "#111b2d",
+    borderTop: "1px solid #26364f"
+}}>
+    <h3 style={{ color: "#22b8ff" }}>Custom Input (stdin)</h3>
 
+    <textarea
+        value={stdin}
+        onChange={(e) => setStdin(e.target.value)}
+        placeholder="Enter input here..."
+        rows={5}
+        style={{
+            width: "100%",
+            boxSizing: "border-box",
+            padding: "12px",
+            background: "#080e1c",
+            color: "#ffffff",
+            border: "1px solid #34445c",
+            borderRadius: "8px",
+            fontFamily: "monospace",
+            fontSize: "14px",
+            resize: "vertical"
+        }}
+    />
+</div>
               <div className="output-panel">
                 <h3>Output Console</h3>
                 <pre>{output}</pre>
